@@ -677,4 +677,48 @@ public class ReportsDao {
             return "Emerging Fan";
         }
     }
+
+    private List<ReportResult> getTopAlbumsByGenre() {
+        List<ReportResult> results = new ArrayList<>();
+        String query = "SELECT genre, album_title, artist_name, plays, genre_rank" +
+                "FROM (" +
+                "SELECT " +
+                "primary_genre AS genre," +
+                "title AS album_title," +
+                "`name` AS artist_name, " +
+                "SUM(completed) AS plays," +
+                "        ROW_NUMBER() OVER (" +
+                "            PARTITION BY ar.primary_genre " +
+                "            ORDER BY SUM(ap.completed) DESC" +
+                "        ) AS genre_rank" +
+                "    FROM album_plays AS ap " +
+                "    JOIN albums AS al ON ap.album_id = al.album_id" +
+                "    JOIN artists AS ar ON al.artist_id = ar.artist_id " +
+                "GROUP BY primary_genre, title, `name`" +
+                ") AS ranked_data " +
+                "WHERE genre_rank <= 5;";
+
+        try (Connection connection = dataManager.getConnection()) {
+
+            try (PreparedStatement statement = connection.prepareStatement(query);
+                 ResultSet rs = statement.executeQuery()) {
+
+                while (rs.next()) {
+                    ReportResult result = new ReportResult();
+                    result.addColumn("artist_name", rs.getString("artist_name"));
+                    result.addColumn("genre", rs.getString("genre"));
+                    result.addColumn("album_title", rs.getString("album_title"));
+                    result.addColumn("plays", rs.getInt("plays"));
+                    result.addColumn("genre_rank", rs.getInt("genre_rank"));
+                    results.add(result);
+                }
+            }
+
+        } catch (SQLException e) {
+            System.err.println("Error running Top Artists report: " + e.getMessage());
+            e.printStackTrace();
+        }
+
+        return results;
+    }
 }
