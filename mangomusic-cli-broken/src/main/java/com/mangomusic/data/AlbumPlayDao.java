@@ -29,8 +29,7 @@ public class AlbumPlayDao {
                 "ORDER BY ap.played_at DESC " +
                 "LIMIT ?";
 
-        try {
-            Connection connection = dataManager.getConnection();
+        try (Connection connection = dataManager.getConnection()) { // fixed
             PreparedStatement statement = connection.prepareStatement(query);
 
             statement.setInt(1, userId);
